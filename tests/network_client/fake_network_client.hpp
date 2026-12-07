@@ -17,7 +17,7 @@ public:
     
     void injectIncoming(const WireMessage& message);
     std::vector<WireMessage> takeOutgoing();
-    bool isConnected() const;
+    bool isConnected() const override;
 private: 
     bool connected_ = false;
     std::deque<WireMessage> incoming_;

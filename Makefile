@@ -17,6 +17,8 @@ SESSION_TEST_TARGET := $(BUILD_DIR)/test_local_game_session
 EDGE_GEOMETRY_TEST_TARGET := $(BUILD_DIR)/test_geometry_edge_cases
 CODEC_TEST_TARGET := $(BUILD_DIR)/test_network_codec
 FRAME_READER_TEST_TARGET := $(BUILD_DIR)/test_frame_reader
+TCP_LISTENER_TEST_TARGET := $(BUILD_DIR)/test_tcp_listener
+TCP_CLIENT_TEST_TARGET := $(BUILD_DIR)/test_tcp_network_client
 ONLINE_SESSION_TEST_TARGET := $(BUILD_DIR)/test_online_game_session
 SERVER_MATCH_TEST_TARGET := $(BUILD_DIR)/test_server_match
 LIBS := -lSDL2 -lSDL2_ttf
@@ -63,6 +65,14 @@ $(FRAME_READER_TEST_TARGET): tests/test_frame_reader.cpp src/network/frame_reade
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
 
+$(TCP_LISTENER_TEST_TARGET): tests/test_tcp_listener.cpp src/network/tcp_listener.cpp src/network/tcp_stream.cpp
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
+
+$(TCP_CLIENT_TEST_TARGET): tests/test_tcp_network_client.cpp src/network/tcp_network_client.cpp src/network/tcp_stream.cpp src/network/tcp_listener.cpp src/network/frame_reader.cpp src/network/network_codec.cpp
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
+
 $(ONLINE_SESSION_TEST_TARGET): tests/test_online_game_session.cpp src/online_game_session.cpp src/network/network_codec.cpp tests/network_client/fake_network_client.cpp src/board.cpp
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
@@ -71,7 +81,7 @@ $(SERVER_MATCH_TEST_TARGET): tests/test_server_match.cpp src/server/server_match
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
 
-test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SOURCE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(FRAME_READER_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET)
+test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SOURCE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(FRAME_READER_TEST_TARGET) $(TCP_LISTENER_TEST_TARGET) $(TCP_CLIENT_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET)
 	./$(TEST_TARGET)
 	./$(GEOMETRY_TEST_TARGET)
 	./$(STATE_TEST_TARGET)
@@ -80,6 +90,8 @@ test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SO
 	./$(EDGE_GEOMETRY_TEST_TARGET)
 	./$(CODEC_TEST_TARGET)
 	./$(FRAME_READER_TEST_TARGET)
+	./$(TCP_LISTENER_TEST_TARGET)
+	./$(TCP_CLIENT_TEST_TARGET)
 	./$(ONLINE_SESSION_TEST_TARGET)
 	./$(SERVER_MATCH_TEST_TARGET)
 
