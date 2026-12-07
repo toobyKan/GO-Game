@@ -362,6 +362,56 @@ void testDecodeRejectsInvalidMoveRejectedReason()
            "invalid move-rejected reason is rejected");
 }
 
+void testPeekFrame()
+{
+    WireMessage message;
+    message.type = network::ProtocolMessageType::MoveRequest;
+    message.payload = {1, 2, 3};
+
+    std::vector<std::uint8_t> bytes;
+    NetworkCodec::serialize(message, bytes);
+
+    std::size_t frameSize = 0;
+
+    expect(NetworkCodec::peekFrame(bytes.data(), 0, frameSize) == FrameStatus::NeedMore,
+           "empty input needs more");
+    expect(NetworkCodec::peekFrame(bytes.data(), 3, frameSize) == FrameStatus::NeedMore,
+           "partial header needs more");
+    expect(NetworkCodec::peekFrame(bytes.data(), NetworkCodec::HeaderSize, frameSize) == FrameStatus::NeedMore &&
+           frameSize == bytes.size(),
+           "complete header reports frame size");
+    expect(NetworkCodec::peekFrame(bytes.data(), bytes.size() - 1, frameSize) == FrameStatus::NeedMore,
+           "partial payload needs more");
+    expect(NetworkCodec::peekFrame(bytes.data(), bytes.size(), frameSize) == FrameStatus::Frame &&
+           frameSize == bytes.size(),
+           "complete frame is detected");
+
+    std::vector<std::uint8_t> twoFrames = bytes;
+    twoFrames.insert(twoFrames.end(), bytes.begin(), bytes.end());
+    expect(NetworkCodec::peekFrame(twoFrames.data(), twoFrames.size(), frameSize) == FrameStatus::Frame &&
+           frameSize == bytes.size(),
+           "peek reports only the first frame of coalesced input");
+
+    std::vector<std::uint8_t> badVersion = bytes;
+    badVersion[0] = 99;
+    expect(NetworkCodec::peekFrame(badVersion.data(), 1, frameSize) == FrameStatus::Error,
+           "bad version is rejected from the first byte");
+
+    std::vector<std::uint8_t> badType = bytes;
+    badType[1] = 0xff;
+    badType[2] = 0xff;
+    expect(NetworkCodec::peekFrame(badType.data(), 3, frameSize) == FrameStatus::Error,
+           "unknown type is rejected once 3 bytes are present");
+
+    std::vector<std::uint8_t> oversized = bytes;
+    oversized[3] = 0xff;
+    expect(NetworkCodec::peekFrame(oversized.data(), NetworkCodec::HeaderSize, frameSize) == FrameStatus::Error,
+           "oversized length is rejected before the payload arrives");
+
+    expect(NetworkCodec::deserialize(twoFrames, message) == false,
+           "deserialize still requires exactly one frame");
+}
+
 } // namespace
 
 int main()
@@ -372,6 +422,7 @@ int main()
     testMatchFoundRoundTrip();
     testBoardSnapshotRoundTrip();
     testSerializedHeader();
+    testPeekFrame();
     testDeserializeRejectsMalformedInput();
     testDecodeRejectsInvalidMoveRejectedReason();
     testMatchFoundRejectsInvalidPayload();

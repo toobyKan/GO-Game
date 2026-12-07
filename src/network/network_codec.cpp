@@ -4,8 +4,6 @@
 
 namespace {
     const std::uint8_t ProtocolVersion = 1;
-    const std::size_t HeaderSize = 1 + 2 + 4;
-    const std::uint32_t MaxPayloadSize = 1024;
 
     void appendUint16(std::vector<std::uint8_t>& output, std::uint16_t value) {
         output.push_back(static_cast<std::uint8_t>((value >> 8) & 0xff));
@@ -104,26 +102,45 @@ bool NetworkCodec::serialize(const WireMessage& message, std::vector<std::uint8_
 }
 
 bool NetworkCodec::deserialize(const std::vector<std::uint8_t>& bytes, WireMessage& output) {
-    if (bytes.size() < HeaderSize) return false;
+    return deserialize(bytes.data(), bytes.size(), output);
+}
 
-    std::size_t offset = 0;
+bool NetworkCodec::deserialize(const std::uint8_t* data, std::size_t size, WireMessage& output) {
+    std::size_t frameSize = 0;
+    if (peekFrame(data, size, frameSize) != FrameStatus::Frame) return false;
+    if (frameSize != size) return false;
 
-    const std::uint8_t protocolVersion = bytes[offset++];
-    if (protocolVersion != ProtocolVersion) return false;
-
-    std::uint16_t rawType = 0;
-    if (!readUint16(bytes, offset, rawType)) return false;
-    if (!isKnownProtocolMessageType(rawType)) return false;
-
-    std::uint32_t payloadSize = 0;
-    if (!readUint32(bytes, offset, payloadSize)) return false;
-    if (payloadSize > MaxPayloadSize) return false;
-    if (bytes.size() - offset != payloadSize) return false;
-
-    output.type = static_cast<network::ProtocolMessageType>(rawType);
-    output.payload.assign(bytes.begin() + offset, bytes.end());
+    output.type = static_cast<network::ProtocolMessageType>(
+        (static_cast<std::uint16_t>(data[1]) << 8) | data[2]
+    );
+    output.payload.assign(data + HeaderSize, data + size);
 
     return true;
+}
+
+FrameStatus NetworkCodec::peekFrame(const std::uint8_t* data, std::size_t available, std::size_t& frameSize) {
+    if (available >= 1 && data[0] != ProtocolVersion) return FrameStatus::Error;
+
+    if (available >= 3) {
+        const std::uint16_t rawType = static_cast<std::uint16_t>(
+            (static_cast<std::uint16_t>(data[1]) << 8) | data[2]
+        );
+        if (!isKnownProtocolMessageType(rawType)) return FrameStatus::Error;
+    }
+
+    if (available < HeaderSize) return FrameStatus::NeedMore;
+
+    const std::uint32_t payloadSize =
+        (static_cast<std::uint32_t>(data[3]) << 24) |
+        (static_cast<std::uint32_t>(data[4]) << 16) |
+        (static_cast<std::uint32_t>(data[5]) << 8) |
+        static_cast<std::uint32_t>(data[6]);
+
+    if (payloadSize > MaxPayloadSize) return FrameStatus::Error;
+
+    frameSize = HeaderSize + static_cast<std::size_t>(payloadSize);
+
+    return available >= frameSize ? FrameStatus::Frame : FrameStatus::NeedMore;
 }
 
 bool NetworkCodec::encode(const network::MoveRequest& request, WireMessage& output) {
