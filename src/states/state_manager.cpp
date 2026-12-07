@@ -1,5 +1,6 @@
 #include "states/state_manager.hpp"
 
+#include <variant>
 
 void StateManager::replaceState(std::unique_ptr<AppState> state) {
     pendingState_  = std::move(state);
@@ -20,21 +21,17 @@ void StateManager::popState() {
     pendingTransition_ = PendingTransition::Pop;
 }
 
-void StateManager::handleEvent(const SDL_Event& event) {
-    if (event.type == SDL_QUIT) {
+void StateManager::handleEvent(const AppEvent& event) {
+    if (std::get_if<QuitApp>(&event)) {
         stop();
         return;
     }
     
-    if (event.type == SDL_WINDOWEVENT &&
-        event.window.event ==
-            SDL_WINDOWEVENT_SIZE_CHANGED) {
-        const int width = event.window.data1;
-        const int height = event.window.data2;
-
+    if (const auto* resized = std::get_if<WindowResized>(&event)) {
         for (auto& state : stateStack_) {
-            state->onWindowResized(width, height);
+            state->onWindowResized(resized->width, resized->height);
         }
+        return;
     }
 
     if (!stateStack_.empty()) {

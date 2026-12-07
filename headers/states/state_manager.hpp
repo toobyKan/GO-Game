@@ -13,7 +13,7 @@ public:
     void pushState(std::unique_ptr<AppState> state);
     void popState();
 
-    void handleEvent(const SDL_Event& event);
+    void handleEvent(const AppEvent& event);
     void update(double deltaTime);
     void render(IGraphicsRenderer& renderer);
 

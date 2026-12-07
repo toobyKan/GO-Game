@@ -65,14 +65,16 @@ void LocalGameState::onWindowResized(int width, int height) {
     );
 }
 
-void LocalGameState::handleEvent(const SDL_Event& event) {
-    switch (event.type) {
-    case SDL_MOUSEBUTTONDOWN:
-        input_.handleMouseClick(event.button.x, event.button.y);
-        break;
-    
-    case SDL_KEYDOWN:
-        if (event.key.keysym.sym == SDLK_ESCAPE){
+void LocalGameState::handleEvent(const AppEvent& event) {
+    if (const auto* pressed = std::get_if<MousePressed>(&event)) {
+        if (pressed->button == MouseButton::M1) {
+            input_.handleMouseClick(pressed->x, pressed->y);
+        }
+        return;
+    }
+
+    if (const auto* key = std::get_if<KeyPressed>(&event)) {
+        if (key->key == AppKey::Escape) {
             stateManager_.pushState(
                 std::unique_ptr<AppState>(
                             new PauseState(
@@ -84,21 +86,6 @@ void LocalGameState::handleEvent(const SDL_Event& event) {
                         )
             );
         }
-        break;
-    
-    case SDL_WINDOWEVENT:
-        if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
-
-            windowWidth_ = event.window.data1;
-            windowHeight_= event.window.data2;
-
-            boardView_.setWindowSize(windowWidth_, windowHeight_);
-            input_.setWindowSize(windowWidth_, windowHeight_);
-        }
-        break;
-
-    default:
-        break;
     }
 }
 

@@ -5,6 +5,7 @@
 #include "input_controller.hpp"
 #include "states/state_manager.hpp"
 #include "states/main_menu_state.hpp"
+#include "sdl_event_source.hpp"
 
 #include <iostream>
 #include <chrono>
@@ -30,6 +31,7 @@ int main() {
     }
 
     StateManager stateManager;
+    SDLEventSource eventSource;
 
     stateManager.replaceState(
         std::unique_ptr<AppState>(
@@ -54,9 +56,9 @@ int main() {
 
         if (deltaTime > 0.1) deltaTime = 0.1;
 
-        SDL_Event event;
+        const std::vector<AppEvent> events = eventSource.pollEvents();
 
-        while (SDL_PollEvent(&event)) {
+        for (const AppEvent& event : events) {
             stateManager.handleEvent(event);
         }
 

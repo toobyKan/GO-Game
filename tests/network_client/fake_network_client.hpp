@@ -1,7 +1,7 @@
 #ifndef FAKE_NETWORK_CLIENT_H
 #define FAKE_NETWORK_CLIENT_H
 
-#include "network_client.hpp"
+#include "network/network_client.hpp"
 #include <deque>
 
 

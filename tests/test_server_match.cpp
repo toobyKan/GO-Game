@@ -1,5 +1,5 @@
 #include "server/server_match.hpp"
-#include "network/fake_network_client.hpp"
+#include "network_client/fake_network_client.hpp"
 #include "network/network_codec.hpp"
 #include "online_game_session.hpp"
 

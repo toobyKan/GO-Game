@@ -102,31 +102,36 @@ void PauseState::onWindowResized(int width, int height) {
 }
 
 void PauseState::handleEvent(
-    const SDL_Event& event
+    const AppEvent& event
 ) {
-    switch (event.type) {
-    case SDL_MOUSEMOTION:
+    if (const auto* moved = std::get_if<MouseMoved>(&event)) {
         for (const auto& button : buttons_) {
             button->setHovered(
                 button->contains(
-                    event.motion.x,
-                    event.motion.y
+                    moved->x,
+                    moved->y
                 )
             );
         }
-        break;
+        return;
+    }
 
-    case SDL_MOUSEBUTTONDOWN:
+    if (const auto* pressed = std::get_if<MousePressed>(&event)) {
+        if (pressed->button != MouseButton::M1) {
+            return;
+        }
+
         for (const auto& button : buttons_) {
-            if (button->contains(event.button.x, event.button.y)) {
+            if (button->contains(pressed->x, pressed->y)) {
                 button->activate();
                 break;
             }
         }
-        break;
+        return;
+    }
 
-    case SDL_KEYDOWN:
-        if (event.key.keysym.sym == SDLK_ESCAPE){
+    if (const auto* key = std::get_if<KeyPressed>(&event)) {
+        if (key->key == AppKey::Escape) {
             for (const auto& button : buttons_) {
                 if (button->getLabel() == "Resume"){
                     button->activate();
@@ -134,19 +139,6 @@ void PauseState::handleEvent(
                 }
             }
         }
-        break;
-
-    case SDL_WINDOWEVENT:
-        if (event.window.event ==
-            SDL_WINDOWEVENT_SIZE_CHANGED) {
-            windowWidth_ = event.window.data1;
-            windowHeight_ = event.window.data2;
-            updateLayout();
-        }
-        break;
-
-    default:
-        break;
     }
 }
 

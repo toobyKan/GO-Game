@@ -77,7 +77,7 @@ public:
         ++counters_.resumed;
     }
 
-    void handleEvent(const SDL_Event&) override {
+    void handleEvent(const AppEvent&) override {
         ++counters_.events;
     }
 
@@ -149,8 +149,7 @@ void test_only_top_state_receives_events_and_updates() {
     manager.pushState(makeState(overlay));
     manager.update(0.016);
 
-    SDL_Event event{};
-    event.type = SDL_MOUSEBUTTONDOWN;
+    AppEvent event = MousePressed{0,0,MouseButton::M1};
     manager.handleEvent(event);
     manager.update(0.016);
 
@@ -233,14 +232,13 @@ void test_quit_stops_manager() {
     manager.replaceState(makeState(counters));
     manager.update(0.016);
 
-    SDL_Event event{};
-    event.type = SDL_QUIT;
+    AppEvent event = QuitApp{};
     manager.handleEvent(event);
 
     expect(!manager.isRunning(),
-           "SDL_QUIT stops the state manager");
+           "QuitApp stops the state manager");
     expect(counters.events == 0,
-           "SDL_QUIT is not forwarded to the state");
+           "QuitApp is not forwarded to the state");
 }
 
 } // namespace

@@ -1,4 +1,4 @@
-#include "network/fake_network_client.hpp"
+#include "fake_network_client.hpp"
 
 bool FakeNetworkClient::connect() {
     connected_ = true;

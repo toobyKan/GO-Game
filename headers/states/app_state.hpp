@@ -1,7 +1,7 @@
 #ifndef APP_STATE_H
 #define APP_STATE_H
 
-#include <SDL2/SDL_events.h>
+#include "app_event.hpp"
 
 class IGraphicsRenderer;
 
@@ -17,7 +17,7 @@ public:
 
     virtual void onWindowResized(int width, int height) {}
 
-    virtual void handleEvent(const SDL_Event& event) = 0;
+    virtual void handleEvent(const AppEvent& event) = 0;
     virtual void update(double deltaTime) = 0;
     virtual void render(IGraphicsRenderer& renderer) = 0;
 };

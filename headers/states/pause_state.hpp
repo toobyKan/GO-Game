@@ -21,7 +21,7 @@ public:
 
     void onEnter() override;
     void onWindowResized(int width, int height) override;
-    void handleEvent(const SDL_Event& event) override;
+    void handleEvent(const AppEvent& event) override;
     void update(double deltaTime) override;
     void render(IGraphicsRenderer& renderer) override;
 

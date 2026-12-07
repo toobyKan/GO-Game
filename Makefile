@@ -1,5 +1,5 @@
 ﻿CC := g++
-CFLAGS := -std=c++11 -Wall
+CFLAGS := -std=c++17 -Wall
 INCLUDE_DIR := headers
 SRC_DIR := src
 BUILD_DIR := build
@@ -12,6 +12,7 @@ TARGET := $(BUILD_DIR)/main
 TEST_TARGET := $(BUILD_DIR)/test_game_logic
 GEOMETRY_TEST_TARGET := $(BUILD_DIR)/test_board_geometry
 STATE_TEST_TARGET := $(BUILD_DIR)/test_state_manager
+SDL_EVENT_SOURCE_TEST_TARGET := $(BUILD_DIR)/test_sdl_event_source
 SESSION_TEST_TARGET := $(BUILD_DIR)/test_local_game_session
 EDGE_GEOMETRY_TEST_TARGET := $(BUILD_DIR)/test_geometry_edge_cases
 CODEC_TEST_TARGET := $(BUILD_DIR)/test_network_codec
@@ -41,6 +42,10 @@ $(STATE_TEST_TARGET): tests/test_state_manager.cpp src/states/state_manager.cpp
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
 
+$(SDL_EVENT_SOURCE_TEST_TARGET): tests/test_sdl_event_source.cpp src/sdl_event_source.cpp
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR) -lSDL2
+
 $(SESSION_TEST_TARGET): tests/test_local_game_session.cpp src/local_game_session.cpp src/board.cpp src/game_logic.cpp
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
@@ -61,10 +66,11 @@ $(SERVER_MATCH_TEST_TARGET): tests/test_server_match.cpp src/server/server_match
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
 
-test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET)
+test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SOURCE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET)
 	./$(TEST_TARGET)
 	./$(GEOMETRY_TEST_TARGET)
 	./$(STATE_TEST_TARGET)
+	./$(SDL_EVENT_SOURCE_TEST_TARGET)
 	./$(SESSION_TEST_TARGET)
 	./$(EDGE_GEOMETRY_TEST_TARGET)
 	./$(CODEC_TEST_TARGET)
