@@ -1,11 +1,11 @@
 #ifndef BOARD_VIEW_H
 #define BOARD_VIEW_H
 
-#include "drawable_entity.hpp"
+#include "drawable.hpp"
 #include "board_geometry.hpp"
 #include "board.hpp"
 
-class BoardView : public Drawable_Entity {
+class BoardView : public IDrawable {
 public:
     BoardView(const Board& board, int window_width, int window_height);
     void setWindowSize(int window_width, int window_height);

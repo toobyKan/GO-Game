@@ -1,12 +1,12 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
-#include "drawable_entity.hpp"
+#include "drawable.hpp"
 
 #include <string>
 #include <functional>
 
-class Button : public Drawable_Entity {
+class Button : public IDrawable {
 public:
     Button(const std::string& label, std::function<void()> action);
     void setBounds(int x, int y, int width, int height);

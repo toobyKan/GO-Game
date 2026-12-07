@@ -18,7 +18,7 @@ int main() {
     const int window_width = 800;
     const int window_height = 800;
 
-    SDLRenderer renderer(window_width);
+    SDLGraphicsRenderer renderer(window_width);
     
     if (!renderer.initialize()) {
         return -1;

@@ -5,12 +5,12 @@
 #include <SDL2/SDL_ttf.h>
 
 #include "graphics_renderer.hpp"
-#include "drawable_entity.hpp"
+#include "drawable.hpp"
 
-class SDLRenderer : public IGraphicsRenderer {
+class SDLGraphicsRenderer : public IGraphicsRenderer {
 public:
-    SDLRenderer(int window_size);
-    ~SDLRenderer();
+    SDLGraphicsRenderer(int window_size);
+    ~SDLGraphicsRenderer();
 
     bool initialize() override;
     void render() override;

@@ -1,11 +1,11 @@
-#ifndef DRAWABLE_ENTITY_H
-#define DRAWABLE_ENTITY_H
+#ifndef DRAWABLE_H
+#define DRAWABLE_H
 
 #include "graphics_renderer.hpp"
 
-class Drawable_Entity {
+class IDrawable {
 public:
-    virtual ~Drawable_Entity() = default;
+    virtual ~IDrawable() = default;
     
     // Entities now draw themselves using the provided renderer interface
     virtual void draw(IGraphicsRenderer& renderer) const = 0;

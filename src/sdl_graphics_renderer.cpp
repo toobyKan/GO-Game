@@ -1,11 +1,11 @@
 #include "sdl_graphics_renderer.hpp"
 #include <iostream>
 
-SDLRenderer::SDLRenderer(int window_size)
+SDLGraphicsRenderer::SDLGraphicsRenderer(int window_size)
     : window_(nullptr), renderer_(nullptr), font_(nullptr), window_size_(window_size) {
 }
 
-SDLRenderer::~SDLRenderer() {
+SDLGraphicsRenderer::~SDLGraphicsRenderer() {
     if (font_) {
         TTF_CloseFont(font_);
     }
@@ -17,7 +17,7 @@ SDLRenderer::~SDLRenderer() {
     SDL_Quit();
 }
 
-bool SDLRenderer::initialize() {
+bool SDLGraphicsRenderer::initialize() {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         std::cerr << "SDL_Init failed: " << SDL_GetError() << '\n';
         
@@ -63,26 +63,26 @@ bool SDLRenderer::initialize() {
 }
 
 
-void SDLRenderer::render() {}
+void SDLGraphicsRenderer::render() {}
 
-void SDLRenderer::clearScreen() {
+void SDLGraphicsRenderer::clearScreen() {
     SDL_SetRenderDrawColor(renderer_, 205, 170, 125, 255);  // Light brown background
     SDL_RenderClear(renderer_);
 }
 
-void SDLRenderer::presentScreen() {
+void SDLGraphicsRenderer::presentScreen() {
     SDL_RenderPresent(renderer_);
 }
 
-void SDLRenderer::setColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+void SDLGraphicsRenderer::setColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
     SDL_SetRenderDrawColor(renderer_, r, g, b, a);
 }
 
-void SDLRenderer::drawLine(int x1, int y1, int x2, int y2) {
+void SDLGraphicsRenderer::drawLine(int x1, int y1, int x2, int y2) {
     SDL_RenderDrawLine(renderer_, x1, y1, x2, y2);
 }
 
-void SDLRenderer::drawFilledCircle(int cx, int cy, int radius) {
+void SDLGraphicsRenderer::drawFilledCircle(int cx, int cy, int radius) {
     for (int w = 0; w < radius * 2; w++) {
         for (int h = 0; h < radius * 2; h++) {
             int dx = radius - w;
@@ -95,13 +95,13 @@ void SDLRenderer::drawFilledCircle(int cx, int cy, int radius) {
 }
 
 
-void SDLRenderer::drawFilledRect(int x, int y, int width, int height) {
+void SDLGraphicsRenderer::drawFilledRect(int x, int y, int width, int height) {
     SDL_Rect rectangle {x, y, width, height};
 
     SDL_RenderFillRect(renderer_, &rectangle);
 }
 
-void SDLRenderer::drawText(
+void SDLGraphicsRenderer::drawText(
     const std::string& text,
     int centerX,
     int centerY,
@@ -162,7 +162,7 @@ void SDLRenderer::drawText(
     SDL_FreeSurface(surface);
 }
 
-bool SDLRenderer::loadFont(
+bool SDLGraphicsRenderer::loadFont(
     const std::string& font_path,
     int font_size
 ) {
