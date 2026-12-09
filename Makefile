@@ -21,6 +21,7 @@ TCP_LISTENER_TEST_TARGET := $(BUILD_DIR)/test_tcp_listener
 TCP_CLIENT_TEST_TARGET := $(BUILD_DIR)/test_tcp_network_client
 ONLINE_SESSION_TEST_TARGET := $(BUILD_DIR)/test_online_game_session
 SERVER_MATCH_TEST_TARGET := $(BUILD_DIR)/test_server_match
+GAME_SERVER_TEST_TARGET := $(BUILD_DIR)/test_game_server
 LIBS := -lSDL2 -lSDL2_ttf
 
 all: $(TARGET)
@@ -81,7 +82,11 @@ $(SERVER_MATCH_TEST_TARGET): tests/test_server_match.cpp src/server/server_match
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
 
-test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SOURCE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(FRAME_READER_TEST_TARGET) $(TCP_LISTENER_TEST_TARGET) $(TCP_CLIENT_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET)
+$(GAME_SERVER_TEST_TARGET): tests/test_game_server.cpp src/server/game_server.cpp src/server/server_match.cpp src/board.cpp src/game_logic.cpp src/network/network_codec.cpp src/network/frame_reader.cpp src/network/tcp_stream.cpp src/network/tcp_listener.cpp src/network/tcp_network_client.cpp
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
+
+test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SOURCE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(FRAME_READER_TEST_TARGET) $(TCP_LISTENER_TEST_TARGET) $(TCP_CLIENT_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET) $(GAME_SERVER_TEST_TARGET)
 	./$(TEST_TARGET)
 	./$(GEOMETRY_TEST_TARGET)
 	./$(STATE_TEST_TARGET)
@@ -94,6 +99,7 @@ test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SO
 	./$(TCP_CLIENT_TEST_TARGET)
 	./$(ONLINE_SESSION_TEST_TARGET)
 	./$(SERVER_MATCH_TEST_TARGET)
+	./$(GAME_SERVER_TEST_TARGET)
 
 clean:
 	rm -rf $(BUILD_DIR)

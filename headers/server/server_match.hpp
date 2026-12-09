@@ -26,6 +26,8 @@ public:
 
     const Board& getBoard() const;
 
+    std::uint32_t getMatchId() const;
+
 private:
     std::uint32_t& expectedSequence(MatchPlayer player);
 

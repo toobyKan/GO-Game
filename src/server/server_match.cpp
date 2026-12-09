@@ -149,3 +149,7 @@ network::BoardSnapshot ServerMatch::makeBoardSnapshot() const {
 
     return snapshot;
 }
+
+std::uint32_t ServerMatch::getMatchId() const {
+    return matchId_;
+}
