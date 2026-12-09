@@ -9,6 +9,7 @@ APP_SRCS := main.cpp $(call rwildcard,$(SRC_DIR)/,*.cpp)
 APP_OBJS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(APP_SRCS))
 
 TARGET := $(BUILD_DIR)/main
+SERVER_TARGET := $(BUILD_DIR)/go_server
 TEST_TARGET := $(BUILD_DIR)/test_game_logic
 GEOMETRY_TEST_TARGET := $(BUILD_DIR)/test_board_geometry
 STATE_TEST_TARGET := $(BUILD_DIR)/test_state_manager
@@ -24,7 +25,7 @@ SERVER_MATCH_TEST_TARGET := $(BUILD_DIR)/test_server_match
 GAME_SERVER_TEST_TARGET := $(BUILD_DIR)/test_game_server
 LIBS := -lSDL2 -lSDL2_ttf
 
-all: $(TARGET)
+all: $(TARGET) $(SERVER_TARGET)
 
 $(TARGET): $(APP_OBJS)
 	mkdir -p $(dir $@)
@@ -86,6 +87,12 @@ $(GAME_SERVER_TEST_TARGET): tests/test_game_server.cpp src/server/game_server.cp
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
 
+$(SERVER_TARGET): server_main.cpp src/server/game_server.cpp src/server/server_match.cpp src/board.cpp src/game_logic.cpp src/network/network_codec.cpp src/network/frame_reader.cpp src/network/tcp_stream.cpp src/network/tcp_listener.cpp
+	mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ -o $@ -I$(INCLUDE_DIR)
+
+server: $(SERVER_TARGET)
+
 test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SOURCE_TEST_TARGET) $(SESSION_TEST_TARGET) $(EDGE_GEOMETRY_TEST_TARGET) $(CODEC_TEST_TARGET) $(FRAME_READER_TEST_TARGET) $(TCP_LISTENER_TEST_TARGET) $(TCP_CLIENT_TEST_TARGET) $(ONLINE_SESSION_TEST_TARGET) $(SERVER_MATCH_TEST_TARGET) $(GAME_SERVER_TEST_TARGET)
 	./$(TEST_TARGET)
 	./$(GEOMETRY_TEST_TARGET)
@@ -104,4 +111,4 @@ test: $(TEST_TARGET) $(GEOMETRY_TEST_TARGET) $(STATE_TEST_TARGET) $(SDL_EVENT_SO
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all test clean
+.PHONY: all test clean server
