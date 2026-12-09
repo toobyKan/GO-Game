@@ -25,6 +25,7 @@ public:
 
     void close();
     bool isOpen() const;
+    int fd() const;
 
 private:
     int fd_ = -1;

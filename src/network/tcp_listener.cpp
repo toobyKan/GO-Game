@@ -126,3 +126,7 @@ void TCPListener::close() {
 bool TCPListener::isOpen() const {
     return fd_ >= 0;
 }
+
+int TCPListener::fd() const {
+    return fd_;
+}

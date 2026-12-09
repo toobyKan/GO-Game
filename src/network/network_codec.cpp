@@ -383,3 +383,49 @@ bool NetworkCodec::decode(const WireMessage& message, network::BoardSnapshot& ou
 
     return true;
 }
+
+
+bool NetworkCodec::encode(const network::OpponentDisconnected& request, WireMessage& output) {
+    output.type = network::ProtocolMessageType::OpponentDisconnected;
+    output.payload.clear();
+
+    appendUint32(output.payload, request.matchId);
+
+    return true;
+}
+
+bool NetworkCodec::decode(const WireMessage& message, network::OpponentDisconnected& output) {
+    if (message.type != network::ProtocolMessageType::OpponentDisconnected) return false;
+
+    const std::size_t expectedSize = sizeof(std::uint32_t);
+
+    if (message.payload.size() != expectedSize) return false;
+
+    std::size_t offset = 0;
+
+    if (!readUint32(message.payload, offset, output.matchId)) return false;
+
+    return offset == message.payload.size();
+}
+
+bool NetworkCodec::encode(const network::FindMatchRequest&, WireMessage& output) {
+    output.type = network::ProtocolMessageType::FindMatchRequest;
+    output.payload.clear();
+    return true;
+}
+
+bool NetworkCodec::decode(const WireMessage& message, network::FindMatchRequest&) {
+    return message.type == network::ProtocolMessageType::FindMatchRequest &&
+           message.payload.empty();
+}
+
+bool NetworkCodec::encode(const network::CancelMatchRequest&, WireMessage& output) {
+    output.type = network::ProtocolMessageType::CancelMatchRequest;
+    output.payload.clear();
+    return true;
+}
+
+bool NetworkCodec::decode(const WireMessage& message, network::CancelMatchRequest&) {
+    return message.type == network::ProtocolMessageType::CancelMatchRequest &&
+           message.payload.empty();
+}

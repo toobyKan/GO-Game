@@ -51,6 +51,26 @@ public:
     );
 
     static bool encode(
+        const network::FindMatchRequest& message,
+        WireMessage& output
+    );
+
+    static bool decode(
+        const WireMessage& message,
+        network::FindMatchRequest& output
+    );
+
+    static bool encode(
+        const network::CancelMatchRequest& message,
+        WireMessage& output
+    );
+
+    static bool decode(
+        const WireMessage& message,
+        network::CancelMatchRequest& output
+    );
+
+    static bool encode(
         const network::MatchFound& message,
         WireMessage& output
     );
@@ -58,6 +78,16 @@ public:
     static bool decode(
         const WireMessage& message,
         network::MatchFound& output
+    );
+
+    static bool encode(
+        const network::OpponentDisconnected& request,
+        WireMessage& output
+    );
+
+    static bool decode(
+        const WireMessage& message,
+        network::OpponentDisconnected& output
     );
 
     static bool encode(

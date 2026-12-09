@@ -119,6 +119,74 @@ void testMoveRejectedRoundTrip()
            "rejected move preserves reason");
 }
 
+void testEmptyRequestsRoundTrip()
+{
+    WireMessage encoded;
+    std::vector<std::uint8_t> bytes;
+    WireMessage decodedMessage;
+
+    expect(NetworkCodec::encode(network::FindMatchRequest{}, encoded),
+           "find-match request encodes");
+    expect(encoded.type == network::ProtocolMessageType::FindMatchRequest &&
+           encoded.payload.empty(),
+           "find-match request has its type and an empty payload");
+    expect(NetworkCodec::serialize(encoded, bytes) &&
+           bytes.size() == NetworkCodec::HeaderSize,
+           "find-match request serializes to a bare header");
+    expect(NetworkCodec::deserialize(bytes, decodedMessage),
+           "find-match request deserializes");
+    network::FindMatchRequest find;
+    expect(NetworkCodec::decode(decodedMessage, find),
+           "find-match request decodes");
+
+    expect(NetworkCodec::encode(network::CancelMatchRequest{}, encoded),
+           "cancel-match request encodes");
+    expect(encoded.type == network::ProtocolMessageType::CancelMatchRequest &&
+           encoded.payload.empty(),
+           "cancel-match request has its type and an empty payload");
+    expect(NetworkCodec::serialize(encoded, bytes) &&
+           NetworkCodec::deserialize(bytes, decodedMessage),
+           "cancel-match request survives serialize/deserialize");
+    network::CancelMatchRequest cancel;
+    expect(NetworkCodec::decode(decodedMessage, cancel),
+           "cancel-match request decodes");
+}
+
+void testEmptyRequestsRejectInvalidMessages()
+{
+    network::FindMatchRequest find;
+    network::CancelMatchRequest cancel;
+
+    WireMessage message;
+    message.type = network::ProtocolMessageType::FindMatchRequest;
+    message.payload = {1};
+    expect(!NetworkCodec::decode(message, find),
+           "find-match request rejects a non-empty payload");
+
+    message.type = network::ProtocolMessageType::CancelMatchRequest;
+    expect(!NetworkCodec::decode(message, cancel),
+           "cancel-match request rejects a non-empty payload");
+
+    // Same (empty) shape: only the type tells the two apart.
+    message.payload.clear();
+    message.type = network::ProtocolMessageType::FindMatchRequest;
+    expect(!NetworkCodec::decode(message, cancel),
+           "cancel-match decoder rejects a find-match message");
+
+    message.type = network::ProtocolMessageType::CancelMatchRequest;
+    expect(!NetworkCodec::decode(message, find),
+           "find-match decoder rejects a cancel-match message");
+
+    message.type = network::ProtocolMessageType::MoveRequest;
+    expect(!NetworkCodec::decode(message, find),
+           "find-match decoder rejects an unrelated type");
+
+    // Sanity check: the right type with an empty payload is accepted.
+    message.type = network::ProtocolMessageType::FindMatchRequest;
+    expect(NetworkCodec::decode(message, find),
+           "find-match decoder accepts a valid message");
+}
+
 void testMatchFoundRoundTrip()
 {
     network::MatchFound original;
@@ -151,6 +219,31 @@ void testMatchFoundRoundTrip()
            "match-found preserves local player");
     expect(decoded.startingPlayer == original.startingPlayer,
            "match-found preserves starting player");
+}
+
+void testOpponentDisconnectedRoundTrip()
+{
+    network::OpponentDisconnected original;
+    original.matchId = 0x01020304;
+
+    WireMessage encoded;
+    expect(NetworkCodec::encode(original, encoded),
+           "opponent-disconnected message encodes");
+
+    std::vector<std::uint8_t> bytes;
+    expect(NetworkCodec::serialize(encoded, bytes),
+           "opponent-disconnected message serializes");
+
+    WireMessage decodedMessage;
+    expect(NetworkCodec::deserialize(bytes, decodedMessage),
+           "opponent-disconnected message deserializes");
+
+    network::OpponentDisconnected decoded;
+    expect(NetworkCodec::decode(decodedMessage, decoded),
+           "opponent-disconnected message decodes");
+
+    expect(decoded.matchId == original.matchId,
+           "opponent-disconnected preserves match ID");
 }
 
 void testBoardSnapshotRoundTrip()
@@ -216,6 +309,38 @@ void testMatchFoundRejectsInvalidPayload()
     message.payload = {0, 0, 0, 1, 19, 1, 3};
     expect(!NetworkCodec::decode(message, output),
            "match-found rejects an invalid starting player");
+}
+
+void testOpponentDisconnectedRejectsInvalidPayload()
+{
+    WireMessage message;
+    message.type = network::ProtocolMessageType::OpponentDisconnected;
+
+    network::OpponentDisconnected output;
+
+    message.payload = {};
+    expect(!NetworkCodec::decode(message, output),
+           "opponent-disconnected rejects an empty payload");
+
+    message.payload = {0, 0};
+    expect(!NetworkCodec::decode(message, output),
+           "opponent-disconnected rejects a shorter payload");
+
+    message.payload = {0, 0, 0, 1, 0};
+    expect(!NetworkCodec::decode(message, output),
+           "opponent-disconnected rejects a longer payload");
+
+    // A valid 4-byte payload, but labelled as a different message type.
+    message.payload = {0, 0, 0, 1};
+    message.type = network::ProtocolMessageType::MatchFound;
+    expect(!NetworkCodec::decode(message, output),
+           "opponent-disconnected rejects a wrong message type");
+
+    // Sanity check: the same payload with the right type is accepted,
+    // so the rejections above come from size/type, not from the bytes.
+    message.type = network::ProtocolMessageType::OpponentDisconnected;
+    expect(NetworkCodec::decode(message, output) && output.matchId == 1,
+           "opponent-disconnected accepts the valid payload");
 }
 
 void testBoardSnapshotRejectsInvalidPayload()
@@ -419,13 +544,17 @@ int main()
     testMoveRequestRoundTrip();
     testMoveAcceptedRoundTrip();
     testMoveRejectedRoundTrip();
+    testEmptyRequestsRoundTrip();
+    testEmptyRequestsRejectInvalidMessages();
     testMatchFoundRoundTrip();
+    testOpponentDisconnectedRoundTrip();
     testBoardSnapshotRoundTrip();
     testSerializedHeader();
     testPeekFrame();
     testDeserializeRejectsMalformedInput();
     testDecodeRejectsInvalidMoveRejectedReason();
     testMatchFoundRejectsInvalidPayload();
+    testOpponentDisconnectedRejectsInvalidPayload();
     testBoardSnapshotRejectsInvalidPayload();
     testBoardSnapshotRejectsInvalidEncodeInput();
 

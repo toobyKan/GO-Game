@@ -80,6 +80,10 @@ bool TCPStream::isOpen() const {
     return fd_ >= 0;
 }
 
+int TCPStream::fd() const {
+    return fd_;
+}
+
 bool TCPStream::setNonBlocking(bool enabled) {
     if (fd_ < 0) {
         return false;

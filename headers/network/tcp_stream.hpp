@@ -23,6 +23,7 @@ public:
     void close();
 
     bool isOpen() const;
+    int fd() const;
 
 private:
     friend class TCPListener;
