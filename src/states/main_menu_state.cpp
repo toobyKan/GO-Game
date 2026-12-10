@@ -2,6 +2,9 @@
 
 #include "states/state_manager.hpp"
 #include "states/local_game_state.hpp"
+#include "states/online_lobby_state.hpp"
+#include "network/server_address.hpp"
+#include "network/tcp_network_client.hpp"
 #include "graphics_renderer.hpp"
 
 #include <memory>
@@ -29,13 +32,11 @@ void MainMenuState::registerButtons() {
                 "Local Game",
                 [this]() {
                     stateManager_.replaceState(
-                        std::unique_ptr<AppState>(
-                            new LocalGameState(
-                                stateManager_,
-                                boardSize_,
-                                windowWidth_,
-                                windowHeight_
-                            )
+                        std::make_unique<LocalGameState>(
+                            stateManager_,
+                            boardSize_,
+                            windowWidth_,
+                            windowHeight_
                         )
                     );
                 }
@@ -47,8 +48,19 @@ void MainMenuState::registerButtons() {
         std::unique_ptr<Button>(
             new Button(
                 "Online Game",
-                []() {
-                    // Add online lobby transition later.
+                [this]() {
+                    stateManager_.replaceState(
+                        std::make_unique<OnlineLobbyState>(
+                            stateManager_,
+                            std::make_unique<TCPNetworkClient>(
+                                network::DefaultServerHost, 
+                                network::DefaultServerPort
+                            ),
+                            windowWidth_,
+                            windowHeight_,
+                            boardSize_
+                        )
+                    );
                 }
             )
         )
@@ -134,9 +146,7 @@ void MainMenuState::update(double deltaTime) {
     (void)deltaTime;
 }
 
-void MainMenuState::render(
-    IGraphicsRenderer& renderer
-) {
+void MainMenuState::render(IGraphicsRenderer& renderer) {
     for (const auto& button : buttons_) {
         button->draw(renderer);
     }

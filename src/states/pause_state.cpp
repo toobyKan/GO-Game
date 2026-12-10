@@ -40,13 +40,11 @@ void PauseState::registerButtons() {
                 "Main Menu",
                 [this]() {
                     stateManager_.resetState(
-                        std::unique_ptr<AppState>(
-                            new MainMenuState(
-                                stateManager_,
-                                windowWidth_,
-                                windowHeight_,
-                                boardSize_
-                            )
+                        std::make_unique<MainMenuState>(
+                            stateManager_,
+                            windowWidth_,
+                            windowHeight_,
+                            boardSize_
                         )
                     );
                 }
@@ -146,9 +144,7 @@ void PauseState::update(double deltaTime) {
     (void)deltaTime;
 }
 
-void PauseState::render(
-    IGraphicsRenderer& renderer
-) {
+void PauseState::render(IGraphicsRenderer& renderer) {
     for (const auto& button : buttons_) {
         button->draw(renderer);
     }

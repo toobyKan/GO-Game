@@ -1,10 +1,10 @@
 #ifndef LOCAL_GAME_STATE_H
 #define LOCAL_GAME_STATE_H
 
-#include "app_state.hpp"
-#include "../board_view.hpp"
-#include "../input_controller.hpp"
-#include "../local_game_session.hpp"
+#include "states/app_state.hpp"
+#include "board_view.hpp"
+#include "input_controller.hpp"
+#include "local_game_session.hpp"
 
 #include <string>
 

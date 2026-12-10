@@ -4,6 +4,7 @@
 #include "states/pause_state.hpp"
 
 #include <memory>
+#include <variant>
 
 LocalGameState::LocalGameState(
     StateManager& state_manager,
@@ -76,14 +77,12 @@ void LocalGameState::handleEvent(const AppEvent& event) {
     if (const auto* key = std::get_if<KeyPressed>(&event)) {
         if (key->key == AppKey::Escape) {
             stateManager_.pushState(
-                std::unique_ptr<AppState>(
-                            new PauseState(
-                                stateManager_,
-                                windowWidth_,
-                                windowHeight_,
-                                boardSize_
-                            )
-                        )
+                std::make_unique<PauseState>(
+                    stateManager_,
+                    windowWidth_,
+                    windowHeight_,
+                    boardSize_
+                )       
             );
         }
     }

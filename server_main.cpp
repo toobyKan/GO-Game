@@ -1,4 +1,5 @@
 #include "server/game_server.hpp"
+#include "network/server_address.hpp"
 
 #include <signal.h>
 
@@ -10,7 +11,7 @@
 
 namespace {
 
-constexpr std::uint16_t DefaultPort = 5555;
+constexpr std::uint16_t DefaultPort = network::DefaultServerPort;
 constexpr int DefaultBoardSize = 19;
 constexpr int PollTimeoutMs = 100;
 

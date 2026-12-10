@@ -32,9 +32,16 @@ $(TARGET): $(APP_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ $(LIBS)
 
+# -MMD writes build/<file>.d listing every header the .cpp included, and the
+# -include below feeds those lists back to make. Without it, changing a
+# header (for example a class's members) does not rebuild the .cpp files
+# that use it, and stale objects disagree about the class's size and layout.
+# -MP adds empty rules for the headers so deleting one does not break make.
 $(BUILD_DIR)/%.o: %.cpp
 	mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@ -I$(INCLUDE_DIR)
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@ -I$(INCLUDE_DIR)
+
+-include $(APP_OBJS:.o=.d)
 
 $(TEST_TARGET): tests/test_game_logic.cpp src/board.cpp src/game_logic.cpp
 	mkdir -p $(dir $@)
