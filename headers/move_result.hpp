@@ -10,6 +10,9 @@ enum class MoveStatus {
     Ko,
     OutOfBounds,
     NetworkError,
+    NotYourTurn,
+    InvalidSequence,
+    MatchOver
 };
 
 struct MoveResult {

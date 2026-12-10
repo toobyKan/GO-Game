@@ -3,6 +3,7 @@
 #include "network/network_codec.hpp"
 #include "online_game_session.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -10,6 +11,17 @@
 namespace {
 
 int failures = 0;
+
+// Builds the MatchFound the lobby would hand to a session. Black always
+// starts; `local` is the colour this session plays.
+network::MatchFound makeMatchFound(std::uint32_t matchId, int size, Stone local) {
+    network::MatchFound match;
+    match.matchId = matchId;
+    match.boardSize = static_cast<std::uint8_t>(size);
+    match.localPlayer = static_cast<std::uint8_t>(local);
+    match.startingPlayer = static_cast<std::uint8_t>(Stone::Black);
+    return match;
+}
 
 void expect(bool condition, const std::string& description) {
     if (!condition) {
@@ -47,8 +59,8 @@ void testAcceptedMoveReachesBothClients() {
     blackClient.connect();
     whiteClient.connect();
 
-    OnlineGameSession black(3, blackClient);
-    OnlineGameSession white(3, whiteClient);
+    OnlineGameSession black(makeMatchFound(0, 3, Stone::Black), blackClient);
+    OnlineGameSession white(makeMatchFound(0, 3, Stone::White), whiteClient);
     ServerMatch match(0, 3);
 
     expect(black.submitMove(1, 1).status == MoveStatus::Pending,
@@ -105,8 +117,8 @@ void testWrongTurnIsRejectedAndSequenceIsConsumed() {
     blackClient.connect();
     whiteClient.connect();
 
-    OnlineGameSession black(3, blackClient);
-    OnlineGameSession white(3, whiteClient);
+    OnlineGameSession black(makeMatchFound(0, 3, Stone::Black), blackClient);
+    OnlineGameSession white(makeMatchFound(0, 3, Stone::White), whiteClient);
     ServerMatch match(0, 3);
 
     black.submitMove(0, 0);
@@ -120,16 +132,25 @@ void testWrongTurnIsRejectedAndSequenceIsConsumed() {
     black.update(0.016);
     white.update(0.016);
 
-    // Black's next request has the correct sequence, but it is not Black's turn.
-    expect(black.submitMove(2, 2).status == MoveStatus::Pending,
-           "black can submit a request while the server decides the turn");
-    const std::vector<WireMessage> wrongTurnRequest =
-        takeSingleOutgoing(blackClient);
+    // An honest session refuses to move out of turn and sends nothing...
+    expect(black.submitMove(2, 2).status == MoveStatus::NotYourTurn,
+           "black's session refuses to move out of turn");
+    expect(blackClient.takeOutgoing().empty(),
+           "the refused move is not sent");
+
+    // ...so build the request by hand, as a buggy or malicious client would.
+    // It has the correct next sequence, but it is not Black's turn.
+    network::MoveRequest outOfTurn;
+    outOfTurn.matchId = 0;
+    outOfTurn.sequenceNumber = 2;
+    outOfTurn.x = 2;
+    outOfTurn.y = 2;
+    WireMessage wrongTurnRequest;
+    expect(NetworkCodec::encode(outOfTurn, wrongTurnRequest),
+           "hand-built out-of-turn request encodes");
+
     const std::vector<OutgoingMessage> rejected =
-        match.handleMessage(
-            MatchPlayer::Black,
-            wrongTurnRequest[0]
-        );
+        match.handleMessage(MatchPlayer::Black, wrongTurnRequest);
 
     expect(rejected.size() == 1,
            "wrong-turn request is sent only to its sender");
