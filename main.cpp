@@ -34,13 +34,11 @@ int main() {
     SDLEventSource eventSource;
 
     stateManager.replaceState(
-        std::unique_ptr<AppState>(
-            new MainMenuState(
-                stateManager,
-                window_width,
-                window_height,
-                board_size
-            )
+        std::make_unique<MainMenuState>(
+            stateManager,
+            window_width,
+            window_height,
+            board_size
         )
     );
 

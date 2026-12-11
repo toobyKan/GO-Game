@@ -36,13 +36,13 @@ void expectGridPoint(
 void test_square_window() {
     BoardGeometry geometry(19, 800, 800);
 
-    expect(geometry.getBoardStartX() == 30,
+    expect(geometry.getBoardStartX() == 70,
            "square board has a horizontal margin");
-    expect(geometry.getBoardStartY() == 30,
+    expect(geometry.getBoardStartY() == 70,
            "square board has a vertical margin");
-    expect(geometry.getBoardEndX() == 769,
+    expect(geometry.getBoardEndX() == 729,
            "square board ends at the expected x coordinate");
-    expect(geometry.getBoardEndY() == 769,
+    expect(geometry.getBoardEndY() == 729,
            "square board ends at the expected y coordinate");
 
     expectGridPoint(
@@ -67,26 +67,26 @@ void test_square_window() {
 void test_wide_window() {
     BoardGeometry geometry(19, 1200, 800);
 
-    expect(geometry.getBoardStartX() == 230,
+    expect(geometry.getBoardStartX() == 270,
            "wide window centers the board horizontally");
-    expect(geometry.getBoardStartY() == 30,
+    expect(geometry.getBoardStartY() == 70,
            "wide window preserves the vertical margin");
-    expect(geometry.getBoardEndX() == 969,
+    expect(geometry.getBoardEndX() == 929,
            "wide window preserves a square board width");
-    expect(geometry.getBoardEndY() == 769,
+    expect(geometry.getBoardEndY() == 729,
            "wide window uses the available board height");
 }
 
 void test_tall_window() {
     BoardGeometry geometry(19, 800, 1200);
 
-    expect(geometry.getBoardStartX() == 30,
+    expect(geometry.getBoardStartX() == 70,
            "tall window preserves the horizontal margin");
-    expect(geometry.getBoardStartY() == 230,
+    expect(geometry.getBoardStartY() == 270,
            "tall window centers the board vertically");
-    expect(geometry.getBoardEndX() == 769,
+    expect(geometry.getBoardEndX() == 729,
            "tall window uses the available board width");
-    expect(geometry.getBoardEndY() == 969,
+    expect(geometry.getBoardEndY() == 929,
            "tall window preserves a square board height");
 }
 
@@ -96,7 +96,7 @@ void test_resize_updates_geometry() {
 
     geometry.resize(1200, 800);
 
-    expect(geometry.getBoardStartX() == 230,
+    expect(geometry.getBoardStartX() == 270,
            "resize updates the horizontal origin");
     expect(geometry.getBoardEndX() != originalEnd,
            "resize updates the board dimensions");

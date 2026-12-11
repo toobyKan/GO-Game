@@ -59,6 +59,8 @@ bool SDLGraphicsRenderer::initialize() {
         return false;
     }
 
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
+
     return true;
 }
 

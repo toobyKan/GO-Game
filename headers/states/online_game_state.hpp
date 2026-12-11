@@ -6,9 +6,11 @@
 #include "network/network_client.hpp"
 #include "board_view.hpp"
 #include "input_controller.hpp"
+#include "button.hpp"
 
 #include <memory>
 #include <string>
+#include <vector>
 
 class StateManager;
 
@@ -35,6 +37,8 @@ private:
     void handleMoveRequest(int x, int y);
     void handleSessionEvent(const SessionEvent& event);
     void showStatus(const std::string& message);
+    void updateLayout();
+    void leaveGame();
 
     StateManager& stateManager_;
 
@@ -43,12 +47,15 @@ private:
     BoardView boardView_;
     InputController input_;
 
+    std::vector<std::unique_ptr<Button>> overlayButtons_;
+
     int windowWidth_;
     int windowHeight_;
     int menuBoardSize_;
 
     std::string statusMessage_;
     double statusMessageTimer_ = 0.0;
+    bool leaveConfirm_ = false;
 
     std::string endMessage_;
 };

@@ -113,9 +113,7 @@ void MainMenuState::onWindowResized(int width, int height) {
     updateLayout();
 }
 
-void MainMenuState::handleEvent(
-    const AppEvent& event
-) {
+void MainMenuState::handleEvent(const AppEvent& event) {
     if (const auto* moved = std::get_if<MouseMoved>(&event)) {
         for (const auto& button : buttons_) {
             button->setHovered(

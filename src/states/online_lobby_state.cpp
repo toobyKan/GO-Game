@@ -38,13 +38,7 @@ OnlineLobbyState::OnlineLobbyState(
     windowHeight_(windowHeight),
     menuBoardSize_(menuBoardSize) {
     
-    buttons_.push_back(
-        std::make_unique<Button>(
-            "Back", [this] 
-            { backToMenu(); 
-            }
-        )
-    );
+    buttons_.push_back(std::make_unique<Button>("Back", [this] { backToMenu(); }));
     updateLayout();
 }
 

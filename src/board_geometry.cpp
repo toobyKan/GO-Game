@@ -36,7 +36,7 @@ void BoardGeometry::resize(
     window_width_ = window_width;
     window_height_ = window_height;
 
-    const int margin = 30;
+    const int margin = std::min(70, std::min(window_width, window_height) / 8);
 
     // Keep the board square inside the window.
     board_pixels_ =
