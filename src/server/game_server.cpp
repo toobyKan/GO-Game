@@ -8,8 +8,8 @@
 #include <algorithm>
 #include <cerrno>
 
-GameServer::GameServer(int boardSize)
-    : boardSize_(boardSize) {}
+GameServer::GameServer(int boardSize, std::size_t maxConnections)
+    : boardSize_(boardSize), maxConnections_(maxConnections) {}
 
 bool GameServer::start(const char* host, std::uint16_t port) {
     if (!listener_.listenOn(host, port)) return false;
@@ -32,7 +32,7 @@ std::size_t GameServer::connectionCount() const {
 }
 
 bool GameServer::hasActiveMatch() const {
-    return match_ != nullptr;
+    return !matches_.empty();
 }
 
 void GameServer::step(int timeoutMs) {
@@ -86,7 +86,7 @@ void GameServer::acceptNewConnections() {
 
         // Full: `stream` closes at the end of this iteration, which turns
         // the client away.
-        if (connectionCount() >= MaxConnections) continue;
+        if (connectionCount() >= maxConnections_) continue;
 
         auto connection = std::make_unique<Connection>();
         connection->stream = std::move(stream);
@@ -160,13 +160,14 @@ void GameServer::handleMessage(Connection& sender, const WireMessage& message) {
     }
 
     case network::ProtocolMessageType::MoveRequest: {
-        if (sender.phase != Phase::InMatch || !match_) return;
-        auto outputs = match_->handleMessage(sender.player, message);
+        if (sender.phase != Phase::InMatch) return;
+
+        ActiveMatch* activeMatch = findMatch(sender.matchId);
+        if (!activeMatch) return;
+
+        auto outputs = activeMatch->match->handleMessage(sender.player, message);
         for (const auto& output: outputs){
-            Connection* recipient = findPlayer(output.target);
-            if (recipient){
-                queue(*recipient, output.message);
-            }
+            queue(*activeMatch->findPlayer(output.target), output.message);
         }
         return;
     }
@@ -178,10 +179,7 @@ void GameServer::handleMessage(Connection& sender, const WireMessage& message) {
     }
 }
 
-void GameServer::tryStartMatch() {
-    // assign Black/White, queue MatchFound to each.
-    if (match_ != nullptr) return;
-    
+void GameServer::tryStartMatch() {    
     using Phase = Connection::Phase;
 
     std::vector<Connection*> searchers;
@@ -192,22 +190,34 @@ void GameServer::tryStartMatch() {
         }
     }
 
-    if (searchers.size() < 2) return;
+    for (std::size_t i = 0; i + 1 < searchers.size(); i += 2) {
+        startMatch(*searchers[i], *searchers[i+1]);
+    }
+}
 
+void GameServer::startMatch(Connection& black, Connection& white) {
     const std::uint32_t matchId = nextMatchId_++;
-    match_ = std::make_unique<ServerMatch>(matchId, boardSize_);
+    using Phase = Connection::Phase;
+
     
-    Connection& black = *searchers[0];
     black.player = MatchPlayer::Black;
     black.phase = Phase::InMatch;
 
-    Connection& white = *searchers[1];
     white.player = MatchPlayer::White;
     white.phase = Phase::InMatch;
 
+    black.matchId = white.matchId = matchId;
+
+    matches_.emplace(
+        matchId, 
+        ActiveMatch{
+            std::make_unique<ServerMatch>(matchId, boardSize_), 
+            &black, 
+            &white
+        }
+    );
+
     auto sendMatchFound = [&](Connection& recipient, Stone color) {
-    // fill network::MatchFound: matchId, boardSize_ (as uint8_t),
-    // localPlayer = color (as uint8_t), startingPlayer = Stone::Black (as uint8_t)
         network::MatchFound protocolMessage{
             matchId, 
             static_cast<std::uint8_t>(boardSize_), 
@@ -215,7 +225,6 @@ void GameServer::tryStartMatch() {
             static_cast<std::uint8_t>(Stone::Black)
         };
         
-        // NetworkCodec::encode(...) into a WireMessage, then queue(recipient, message)
         WireMessage message;
         if (!NetworkCodec::encode(protocolMessage, message)) return;
         queue(recipient, message);
@@ -271,7 +280,7 @@ void GameServer::flush(Connection& connection) {
 }
 
 void GameServer::removeClosedConnections() {
-    endMatchIfPlayerLeft();
+    endMatchesWithLeavers();
 
     connections_.erase(
         std::remove_if(
@@ -285,47 +294,30 @@ void GameServer::removeClosedConnections() {
     );
 }
 
-GameServer::Connection* GameServer::findPlayer(MatchPlayer player) {
-    using Phase = Connection::Phase;
-
-    for (const auto& connection: connections_) {
-        if (!connection->closed && 
-            connection->phase == Phase::InMatch &&
-            connection->player == player) return connection.get();
-    }
-    return nullptr;
+GameServer::ActiveMatch* GameServer::findMatch(std::uint32_t matchId) {
+    auto item = matches_.find(matchId);
+    return item == matches_.end() ? nullptr : &item->second;
 }
 
-void GameServer::endMatchIfPlayerLeft() {
-    if (!match_) return;
-
+void GameServer::endMatchesWithLeavers() {
     using Phase = Connection::Phase;
 
-    bool playerLeft = false;
-    for (const auto& connection: connections_) {
-        if (connection->closed && connection->phase == Phase::InMatch) {
-            playerLeft = true;
-            break;
+    for (auto it = matches_.begin(); it != matches_.end(); ) {
+        ActiveMatch& active = it->second;
+        if (!active.black->closed && !active.white->closed) {
+            it++;
+            continue;
         }
-    }
 
-    if (!playerLeft) return;
-
-    Connection* opponent = nullptr;
-    for (const auto& connection: connections_) {
-        if (!connection->closed && connection->phase == Phase::InMatch) {
-            opponent = connection.get();
-            break;
-        }
-    }
-
-    if (opponent) {
-        network::OpponentDisconnected protocolMessage{match_->getMatchId()};
+        auto activePlayer = active.black->closed ? active.white : active.black;
+        network::OpponentDisconnected protocolMessage{active.match->getMatchId()};
         WireMessage message;
         if (NetworkCodec::encode(protocolMessage, message)) {
-            queue(*opponent, message);
+            queue(*activePlayer, message);
         } 
-        opponent->phase = Phase::Idle;
+        activePlayer->phase = Phase::Idle;
+        activePlayer->matchId = 0;
+
+        it = matches_.erase(it);
     }
-    match_.reset();
 }

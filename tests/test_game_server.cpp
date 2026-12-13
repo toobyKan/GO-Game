@@ -25,6 +25,12 @@ void expect(bool condition, const std::string& description)
     }
 }
 
+// Pause between pump rounds. Loopback delivers in microseconds, so a short
+// nap is enough; it also sets how long the fixed-round "nothing arrives"
+// checks wait. The pumpUntil* helpers scale their attempts by it.
+constexpr auto PumpNap = std::chrono::microseconds(200);
+constexpr int UntilAttempts = 1000;   // x 10 rounds x PumpNap = ~2 seconds
+
 // Runs the server and every client for a fixed number of rounds, with a short
 // nap so the kernel can deliver connects and closes on loopback. Everything
 // is single-threaded: step(0) never waits, update() never blocks.
@@ -35,7 +41,7 @@ void pump(GameServer& server, const std::vector<TCPNetworkClient*>& clients, int
         for (TCPNetworkClient* client : clients) {
             client->update(0.0);
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        std::this_thread::sleep_for(PumpNap);
     }
 }
 
@@ -44,7 +50,7 @@ bool pumpUntilConnections(GameServer& server,
                           const std::vector<TCPNetworkClient*>& clients,
                           std::size_t count)
 {
-    for (int attempt = 0; attempt < 100; ++attempt) {
+    for (int attempt = 0; attempt < UntilAttempts; ++attempt) {
         if (server.connectionCount() == count) return true;
         pump(server, clients, 10);
     }
@@ -88,14 +94,14 @@ void pumpCollect(GameServer& server, const std::vector<TestClient*>& clients, in
                 client->received.push_back(std::move(message));
             }
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        std::this_thread::sleep_for(PumpNap);
     }
 }
 
 // Pumps until every client has at least `count` messages (or ~2 seconds pass).
 bool pumpUntilReceived(GameServer& server, const std::vector<TestClient*>& clients, std::size_t count)
 {
-    for (int attempt = 0; attempt < 100; ++attempt) {
+    for (int attempt = 0; attempt < UntilAttempts; ++attempt) {
         bool done = true;
         for (TestClient* client : clients) {
             done = done && client->received.size() >= count;
@@ -301,7 +307,7 @@ void testBothClientsConnectingAtOnce()
 
 void testThirdClientIsTurnedAway()
 {
-    GameServer server(9);
+    GameServer server(9, 2);
     server.start("127.0.0.1", 0);
 
     TCPNetworkClient first("127.0.0.1", server.port());
@@ -325,7 +331,7 @@ void testThirdClientIsTurnedAway()
 
 void testManyExtraClientsAreAllTurnedAway()
 {
-    GameServer server(9);
+    GameServer server(9, 2);
     server.start("127.0.0.1", 0);
 
     std::vector<TCPNetworkClient> clients;
